@@ -1669,7 +1669,7 @@ function wConj(){
     if(!shown){stats.drill++;if(ok)stats.drillOk++}
     ok?errOk(key):errAdd(key); bump("c");
     $("#fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><div>${ok?"정답이에요!":shown?"A resposta é:":"Ainda não. A resposta é:"}</div>
-      <div class="row"><span class="k grow">${esc(it[2])}</span>${say(it[2])}</div><div class="muted">${esc(it[3])}</div></div>${gexpHTML(it[0],DRILL_LESSON(it[0]))}
+      <div class="row"><span class="k grow">${esc(it[2])}</span>${say(it[2])}</div><div class="muted">${esc(it[3])}</div>${!ok&&!shown&&inp.value.trim()?`<div class="muted">Escreveste: <span class="ko">${diffHTML(inp.value.trim(),it[2]).mine}</span></div>`:""}</div>${gexpHTML(it[0],DRILL_LESSON(it[0]))}
       <button class="btn" id="nx" style="width:100%">Seguinte →</button>`;
     $("#nx").onclick=wConj; $("#chk").disabled=true; $("#skip").disabled=true;
   };
@@ -3084,6 +3084,20 @@ function ringIn(){
 }
 setInterval(ringIn,30000); setTimeout(ringIn,1500);
 function callQuit(){if(!CALL)return;if(!CALL.ended&&CALL.n)callHangUp();callStopRec();clearInterval(CALL.tick);CALL=null}
+
+
+// Korean keyboards on Android keep the last syllable "in composition": tapping a button at that moment can read
+// a half-written value (일요일마다 → 일요일마마). So when a button is tapped while typing in an answer box,
+// close the keyboard first, let the syllable be committed, and only then run the button.
+let ansDefer=false;
+document.addEventListener("click",e=>{
+  if(ansDefer)return;
+  const b=e.target.closest("button"), a=document.activeElement;
+  if(!b||!a||!a.classList||!a.classList.contains("ans")||b.closest("[data-say],[data-rate],[data-mic]")||b.hasAttribute("data-say"))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  a.blur();
+  setTimeout(()=>{ansDefer=true;try{b.click()}finally{ansDefer=false}},120);
+},true);
 
 route();
 </script>
